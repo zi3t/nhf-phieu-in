@@ -64,6 +64,13 @@
   .xong h1 { font-size: 20pt; margin: 0 0 4mm; }
   .xong p { font-size: 13pt; color: #333; margin: 0; }
   @media print { body.chua-chot > *, body.da-in > * { display: none !important; } }
+  /* Màn chờ trong lúc chốt đơn: che cả trang, chặn bấm lung tung. */
+  .cho { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(255,255,255,.94); cursor: wait; }
+  .cho div { text-align: center; font: 600 20pt/1.4 "Be Vietnam Pro", Arial, sans-serif; color: #1b5e20; }
+  .cho small { display: block; font-size: 13pt; font-weight: 400; color: #333; }
+  .cho i { display: block; width: 46px; height: 46px; margin: 0 auto 14px; border: 5px solid #c8e6c9; border-top-color: #2e7d32; border-radius: 50%; animation: xoay .8s linear infinite; }
+  @keyframes xoay { to { transform: rotate(360deg); } }
+  @media print { .cho { display: none !important; } }
   @media print {
     html, body { background: #fff; }
     .bar { display: none; }
@@ -240,7 +247,11 @@
     .then(r => r.json())
     .catch(() => ({ ok: false, msg: "Không kết nối được máy chủ in, chưa in. Thử lại sau ít phút." }))
     .then(r => { if (!r.ok) chot = null; return r; }));
+  // Màn chờ: hiện ngay khi trang mở, gỡ khi hộp thoại in sắp hiện hoặc khi bị chặn.
+  let cho = null;
+  const boCho = () => { if (cho) { cho.remove(); cho = null; } };
   const chan = msg => {
+    boCho();
     const box = document.createElement("div"); box.className = "thieu";
     const h = document.createElement("h1"); h.textContent = "Không in đơn " + ma;
     const pp = document.createElement("p"); pp.textContent = msg || "Máy chủ in từ chối.";
@@ -271,13 +282,23 @@
       if (!r.ok) return chan(r.msg);
       if (daXong) return; // bấm nút trong lúc đang chốt: chỉ in 1 lần
       document.body.classList.remove("chua-chot");
+      boCho();
     }
     if (p.get("dry") !== "1") window.print();
     if (cb) xong();
   };
   const btn = document.getElementById("print");
   if (btn) btn.addEventListener("click", inNhan);
-  if (p.get("auto") === "1" && !thieu.length) window.addEventListener("load", () => ready.then(() => setTimeout(inNhan, 400)));
+  if (p.get("auto") === "1" && !thieu.length) {
+    if (cb) {
+      cho = document.createElement("div"); cho.className = "cho";
+      const d = document.createElement("div"), i = document.createElement("i"), sm = document.createElement("small");
+      sm.textContent = "Đừng bấm gì, hộp thoại in sẽ tự hiện. Hiện ra thì bấm Enter.";
+      d.append(i, "Đang chuẩn bị in đơn " + ma + "…", sm); cho.append(d); document.body.append(cho);
+      chotIn(); // chốt ngay, song song với lúc tải font/QR
+    }
+    window.addEventListener("load", () => ready.then(inNhan));
+  }
 </script>
 </body>
 </html>
