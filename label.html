@@ -227,9 +227,34 @@
     }
   };
   const ready = (document.fonts ? document.fonts.ready : Promise.resolve()).then(fit);
+  // Nút "In đơn" 1 lần: link từ máy chủ in có cb. Trước khi in, báo máy chủ chốt ĐÃ LÊN ĐƠN + đếm số lần in;
+  // máy chủ từ chối (đơn đã in, link quá hạn) thì không in. Link không có cb (nút cũ) in như trước.
+  const cb = g("cb");
+  let chot = null;
+  const chotIn = () => chot || (chot = fetch(cb, { method: "POST" })
+    .then(r => r.json())
+    .catch(() => ({ ok: false, msg: "Không kết nối được máy chủ in, chưa in. Thử lại sau ít phút." }))
+    .then(r => { if (!r.ok) chot = null; return r; }));
+  const chan = msg => {
+    const box = document.createElement("div"); box.className = "thieu";
+    const h = document.createElement("h1"); h.textContent = "Không in đơn " + ma;
+    const pp = document.createElement("p"); pp.textContent = msg || "Máy chủ in từ chối.";
+    box.append(h, pp);
+    (document.getElementById("sheet") || document.querySelector(".thieu")).replaceWith(box);
+    const bar = document.querySelector(".bar"); if (bar) bar.remove();
+    document.title = "Không in " + ma;
+  };
+  const inNhan = async () => {
+    if (cb) {
+      const r = await chotIn();
+      if (!r.ok) return chan(r.msg);
+    }
+    if (p.get("dry") === "1") { document.title = "ĐÃ CHỐT (thử, không in) " + ma; return; }
+    window.print();
+  };
   const btn = document.getElementById("print");
-  if (btn) btn.addEventListener("click", () => window.print());
-  if (p.get("auto") === "1" && !thieu.length) window.addEventListener("load", () => ready.then(() => setTimeout(() => window.print(), 400)));
+  if (btn) btn.addEventListener("click", inNhan);
+  if (p.get("auto") === "1" && !thieu.length) window.addEventListener("load", () => ready.then(() => setTimeout(inNhan, 400)));
 </script>
 </body>
 </html>
