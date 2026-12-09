@@ -159,14 +159,14 @@
   if (nd) document.getElementById("gc").classList.add("small");
 
   // Ô thanh toán (IN HOA): gửi chành xe -> THU HỘ; khách đến lấy / tự vận chuyển -> CẦN THU;
-  // Công nợ -> ĐÃ THANH TOÁN (nhà xe không thu).
+  // Công nợ / Khác -> ĐÃ THANH TOÁN (nhà xe không thu). "Khác": yêu cầu của Đạt, in giống công nợ.
   const tt = g("tt");
   const cx = g("cx");
   // "Khách đến lấy", "KHÁCH GHÉ LẤY", "Lấy tại lò", "Tự vận chuyển"... đều là không gửi nhà xe.
   const tuLay = /lấy|tự vận chuyển|tự giao/i.test(cx);
   const can = Math.max(0, num(g("tien")) - num(g("coc")));
   const thu = /thu hộ|cần thu/i.test(tt);
-  const daTra = /đã thanh toán|công nợ/i.test(tt);
+  const daTra = /đã thanh toán|công nợ/i.test(tt) || tt.split(/[,;|]/).some(x => /^\s*khác\s*$/i.test(x));
   set("tt", thu ? (tuLay ? "Cần thu" : "Thu hộ") : daTra ? "Đã thanh toán" : tt);
   // Thu hộ: chỉ in số khi đơn có số tiền thật; chưa có thì để chỗ trống ghi tay, KHÔNG in 0 đ.
   if (thu) set("st", can > 0 ? fmt(can) : "………………… đ");
