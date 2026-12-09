@@ -59,6 +59,11 @@
   .thieu h1 { font-size: 20pt; margin: 0 0 4mm; }
   .thieu ul { font-size: 15pt; font-weight: 600; margin: 0 0 5mm; padding-left: 7mm; }
   .thieu p { font-size: 12pt; color: #333; margin: 0; }
+  /* Nút In đơn 1 lần: chưa chốt hoặc đã in xong thì Ctrl+P ra trang trắng, không in lại được. */
+  .xong { margin: 20mm auto; max-width: 150mm; border: 3px solid #2e7d32; border-radius: 8px; padding: 8mm 10mm; color: #1b5e20; background: #f3fbf3; }
+  .xong h1 { font-size: 20pt; margin: 0 0 4mm; }
+  .xong p { font-size: 13pt; color: #333; margin: 0; }
+  @media print { body.chua-chot > *, body.da-in > * { display: none !important; } }
   @media print {
     html, body { background: #fff; }
     .bar { display: none; }
@@ -244,13 +249,31 @@
     const bar = document.querySelector(".bar"); if (bar) bar.remove();
     document.title = "Không in " + ma;
   };
+  // In xong: xóa nhãn khỏi trang (Ctrl+P chỉ ra trang trắng), rồi tự đóng tab.
+  let daXong = false;
+  const xong = () => {
+    daXong = true;
+    document.body.classList.add("da-in");
+    const box = document.createElement("div"); box.className = "xong";
+    const h = document.createElement("h1"); h.textContent = "Đã in đơn " + ma;
+    const pp = document.createElement("p"); pp.textContent = "Mỗi đơn chỉ in 1 lần. Trang này tự đóng sau 3 giây (không tự đóng thì đóng tay). Cần in lại thì nhờ quản lý đổi Tiến độ về trạng thái trước.";
+    box.append(h, pp);
+    const sheet = document.getElementById("sheet"); if (sheet) sheet.replaceWith(box);
+    const bar = document.querySelector(".bar"); if (bar) bar.remove();
+    document.title = "Đã in " + ma;
+    setTimeout(() => window.close(), 3000);
+  };
+  if (cb) document.body.classList.add("chua-chot");
   const inNhan = async () => {
+    if (daXong) return;
     if (cb) {
       const r = await chotIn();
       if (!r.ok) return chan(r.msg);
+      if (daXong) return; // bấm nút trong lúc đang chốt: chỉ in 1 lần
+      document.body.classList.remove("chua-chot");
     }
-    if (p.get("dry") === "1") { document.title = "ĐÃ CHỐT (thử, không in) " + ma; return; }
-    window.print();
+    if (p.get("dry") !== "1") window.print();
+    if (cb) xong();
   };
   const btn = document.getElementById("print");
   if (btn) btn.addEventListener("click", inNhan);
