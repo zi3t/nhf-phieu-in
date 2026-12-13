@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In tem sào</title><style>
+@page{size:4in 6in;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Verdana,"DejaVu Sans",Arial,sans-serif;background:#eef0f3;color:#111}
+.ui{padding:12px}
+.panel{background:#fff;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:0;z-index:1;box-shadow:0 1px 4px #0002}
+.panel h1{font-size:18px;margin:0}.panel label{margin:0}.panel input{width:auto}.panel button{width:auto;margin:0;padding:0 22px}#msg{margin:0}
+h1{font-size:22px;margin:0 0 4px}
+.hint{font-size:13px;color:#555;margin:0 0 14px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+textarea,input{width:100%;font:15px/1.4 ui-monospace,Menlo,monospace;padding:8px;border:1px solid #bbb;border-radius:6px}
+textarea{height:300px;white-space:pre}
+button{margin-top:14px;width:100%;min-height:44px;font:700 16px Verdana,sans-serif;background:#111;color:#fff;border:0;border-radius:8px;cursor:pointer}
+#msg{font-size:13px;margin-top:10px;color:#555}
+#msg b{color:#b00}
+.pages{display:flex;flex-wrap:wrap;gap:16px;align-content:start}
+.tem{width:4in;height:6in;background:#fff;padding:.12in .22in .1in;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 4px #0003}
+.top{display:flex;align-items:center;gap:6px}
+.no{font:900 58px/0.9 Verdana,Arial Black,sans-serif;letter-spacing:-2px}
+.meta{flex:1;display:grid;grid-template-columns:auto 1fr;font-weight:700;font-size:14px;row-gap:6px}
+.meta span:nth-child(even){text-align:right}
+.bc{margin-top:6px;height:.88in;width:100%}
+.code{text-align:center;font-weight:700;font-size:17px;letter-spacing:.5px;margin:1px 0 6px}
+.lbl{font-weight:700;font-size:13px;margin:4px 0 3px}
+.box{border:1px solid #000}
+.b1{height:.95in}
+.b2{flex:1;display:flex;flex-direction:column}
+.b2 .space{flex:1}
+table{border-collapse:collapse;width:100%;font-size:11.5px;font-weight:700;text-align:center}
+td,th{border-top:1px solid #000;border-left:1px solid #000;padding:2px 0}
+td:first-child,th:first-child{border-left:0}
+tbody td{height:.5in}
+@media print{
+  body{background:#fff}
+  .panel{display:none}
+  .ui{display:block;padding:0;max-width:none}
+  .pages{display:block}
+  .tem{box-shadow:none;break-after:page;page-break-after:always}
+  .tem:last-child{break-after:auto;page-break-after:auto}
+}
+</style></head>
+<body>
+<div class="ui">
+  <div class="panel">
+    <h1>In tem sào</h1>
+    <label for="date">Ngày</label><input id="date" type="date">
+    <button id="print">In / Lưu PDF</button>
+    <div id="msg"></div>
+  </div>
+  <div class="pages" id="pages"></div>
+</div>
+<script>
+{
+// Code 128 widths, values 0-106 (103-105 start A/B/C, 106 stop)
+const P="212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112".split(" ");
+const code128B=s=>{const v=[104];for(const ch of s)v.push(ch.charCodeAt(0)-32);let sum=104;v.forEach((x,i)=>{if(i)sum+=x*i});v.push(sum%103,106);return v.map(x=>P[x]).join("")};
+const barcodeSVG=s=>{const w=code128B(s);let x=0,r="";[...w].forEach((c,i)=>{const n=+c;if(i%2===0)r+=`<rect x="${x}" y="0" width="${n}" height="1"/>`;x+=n});return `<svg class="bc" viewBox="0 0 ${x} 1" preserveAspectRatio="none" shape-rendering="crispEdges">${r}</svg>`};
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const today=new Date();
+$("date").value=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+const H=new URLSearchParams(location.hash.slice(1));
+const dm=(H.get("d")||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)||(H.get("d")||"").match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+if(dm){const [a,b,c]=dm[1].length===4?[dm[3],dm[2],dm[1]]:[dm[1],dm[2],dm[3]];$("date").value=`${c}-${pad(b)}-${pad(a)}`}
+const RAW=H.get("l")||"";
+const rows=()=>RAW.split(/\r?\n|\|/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\t|~| {2,}|,/).map(s=>s.trim()).filter(Boolean);return {code:(p[0]||"").toUpperCase(),name:p.slice(1).join(" ")}}).filter(r=>!/^m[aã] s[aà]o$/i.test(r.code));
+const render=()=>{
+  const [y,m,d]=$("date").value.split("-");const date=y?`${d}/${m}/${y}`:"";
+  const bad=[];
+  const list=rows().filter(r=>{if(/^[\x20-\x7e]+$/.test(r.code))return true;bad.push(r.code);return false});
+  $("pages").innerHTML=list.map((r,i)=>{
+    const tail=r.code.includes("-")?r.code.split("-").pop():pad(i+1);
+    return `<section class="tem">
+      <div class="top"><div class="no">${esc(tail)}</div>
+        <div class="meta"><span>Name:</span><span>${esc(r.name)}</span><span>Date:</span><span>${esc(date)}</span></div></div>
+      ${barcodeSVG(r.code)}
+      <div class="code">${esc(r.code)}</div>
+      <div class="lbl">Khối lượng trước sấy:</div><div class="box b1"></div>
+      <div class="lbl">Khối lượng sau sấy:</div>
+      <div class="box b2"><div class="space"></div>
+        <table><thead><tr><th>SỐ LẦN</th><th>SỐ LÒ</th><th>MỞ LÒ</th><th>TẮT LÒ</th><th>SỐ GIỜ</th></tr></thead>
+        <tbody><tr><td>1</td><td></td><td></td><td></td><td></td></tr><tr><td>2</td><td></td><td></td><td></td><td></td></tr><tr><td>3</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
+    </section>`}).join("");
+  $("msg").innerHTML=`${list.length} trang.`+(bad.length?` <b>Bỏ qua ${bad.length} mã có ký tự lạ (dấu tiếng Việt?): ${esc(bad.join(", "))}</b>`:"");
+};
+$("date").addEventListener("input",render);
+$("print").addEventListener("click",()=>window.print());
+render();
+if(H.get("auto")==="1"&&document.querySelector(".tem"))setTimeout(()=>window.print(),300);
+}
+</script>
+</body></html>
